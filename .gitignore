@@ -1,0 +1,5 @@
+.vscode/
+reports/
+raw-events/
+.local/
+config.json

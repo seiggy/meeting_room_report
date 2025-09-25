@@ -8,11 +8,11 @@
   "properties": {
     "meetingRooms": {
       "type": "array",
-      "description": "Array of Entra object IDs for meeting rooms to analyze",
+      "description": "Array of meeting room identifiers (GUID or email address)",
       "items": {
         "type": "string",
-        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        "description": "Entra object ID in GUID format"
+    "pattern": "^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[^@ ]+@[^@ ]+\\.[^@ ]+)$",
+        "description": "Meeting room identifier: either Entra object ID (GUID) or resource mailbox email address"
       },
       "minItems": 1,
       "uniqueItems": true
@@ -31,6 +31,34 @@
       "type": "string",
       "minLength": 1,
       "description": "Directory path where reports will be saved"
+    },
+    "appRegistration": {
+      "type": "object",
+      "description": "Optional application registration credentials for application / communications endpoint attendance mode",
+      "required": ["tenantId", "clientId", "clientSecret"],
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "description": "Azure AD tenant id (GUID)"
+        },
+        "clientId": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "description": "Application (client) id (GUID)"
+        },
+        "clientSecret": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Client secret or indirection token (__ENV:VAR, __FILE:path)"
+        },
+        "policyName": {
+          "type": "string",
+          "minLength": 3,
+          "description": "Teams application access policy name containing this app id"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

@@ -158,32 +158,32 @@ function Test-ConfigurationValid {
         Write-Warning "Schema validation failed: $($_.Exception.Message)"
     }
 
-    # Validate meeting rooms
+    # Validate meeting rooms (now support GUID or email address for resource mailbox)
     if ($null -eq $Configuration.meetingRooms -or $Configuration.meetingRooms.Count -eq 0) {
-        $Result.AddError("Configuration must include at least one meeting room ID in the meetingRooms array.")
+        $Result.AddError("Configuration must include at least one meeting room identifier (GUID or email) in the meetingRooms array.")
     }
     else {
-        # GUID format validation
         $GuidPattern = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+        $EmailPattern = '^[^@\s]+@[^@\s]+\.[^@\s]+$'
         $UniqueRooms = [HashSet[string]]::new()
 
         for ($i = 0; $i -lt $Configuration.meetingRooms.Count; $i++) {
-            $RoomId = $Configuration.meetingRooms[$i]
+            $RoomIdentifier = $Configuration.meetingRooms[$i]
 
-            if ([string]::IsNullOrWhiteSpace($RoomId)) {
-                $Result.AddError("[meetingRooms[$i]] Meeting room ID cannot be empty. GUID format should be: 198e50b8-4666-4efc-b8bd-87415c2b6020")
+            if ([string]::IsNullOrWhiteSpace($RoomIdentifier)) {
+                $Result.AddError("[meetingRooms[$i]] Meeting room identifier cannot be empty. Provide a GUID (e.g., 198e50b8-4666-4efc-b8bd-87415c2b6020) or an email address (e.g., room1@contoso.com).")
                 continue
             }
 
-            if ($RoomId -notmatch $GuidPattern) {
-                $Result.AddError("[meetingRooms[$i]] Invalid GUID format: '$RoomId'. GUID format should be: 198e50b8-4666-4efc-b8bd-87415c2b6020")
+            if (($RoomIdentifier -notmatch $GuidPattern) -and ($RoomIdentifier -notmatch $EmailPattern)) {
+                $Result.AddError("[meetingRooms[$i]] Invalid meeting room identifier: '$RoomIdentifier'. Provide a valid GUID or email address (room@domain.tld).")
             }
 
-            if ($UniqueRooms.Contains($RoomId)) {
-                $Result.AddError("[meetingRooms[$i]] Duplicate meeting room IDs are not allowed: '$RoomId'")
+            if ($UniqueRooms.Contains($RoomIdentifier)) {
+                $Result.AddError("[meetingRooms[$i]] Duplicate meeting room identifiers are not allowed: '$RoomIdentifier'")
             }
             else {
-                $UniqueRooms.Add($RoomId) | Out-Null
+                $UniqueRooms.Add($RoomIdentifier) | Out-Null
             }
         }
     }
@@ -246,6 +246,25 @@ function Test-ConfigurationValid {
 
         if ($StartDate -gt $EndDate) {
             $Result.AddError("[dateRange] Start date must be before or equal to end date. Start: '$($Configuration.startDate)', End: '$($Configuration.endDate)'")
+        }
+    }
+
+    # Validate optional appRegistration (for application / attendance enrichment scenarios)
+    if ($Configuration.PSObject.Properties.Name -contains 'appRegistration' -and $null -ne $Configuration.appRegistration) {
+        $app = $Configuration.appRegistration
+        $guidPattern = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+        if (-not $app.tenantId -or $app.tenantId -notmatch $guidPattern) {
+            $Result.AddError('[appRegistration.tenantId] Must be a valid GUID tenant id')
+        }
+        if (-not $app.clientId -or $app.clientId -notmatch $guidPattern) {
+            $Result.AddError('[appRegistration.clientId] Must be a valid GUID application (client) id')
+        }
+        # clientSecret may be literal or indirection: __ENV:VAR or __FILE:path
+        if (-not $app.clientSecret) {
+            $Result.AddError('[appRegistration.clientSecret] Client secret (or indirection placeholder) is required')
+        }
+        if ($app.policyName -and ($app.policyName.Length -lt 3)) {
+            $Result.AddError('[appRegistration.policyName] If provided, policyName must be at least 3 characters')
         }
     }
 

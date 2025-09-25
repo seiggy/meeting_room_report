@@ -1,0 +1,15 @@
+{
+  "meetingRooms": [
+    "MeetingRoom123A0bd55a541758811610062@4c5vqy.onmicrosoft.com"
+  ],
+  "startDate": "2025-09-01",
+  "endDate": "2025-09-30",
+  "outputPath": "./reports/"
+  ,
+  "appRegistration": {
+    "tenantId": "dcfc29d4-e426-4d4d-a5a5-78bc8d5a701c",
+    "clientId": "ada5b862-4c14-482b-81b8-9b75d39771f2",
+    "clientSecret": "randomsecretvalue",
+    "policyName": "graphReport"
+  }
+}
